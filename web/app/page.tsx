@@ -49,7 +49,7 @@ const CHECKS = [
 
 const ERP_GAPS = [
   'Every bill typed twice',
-  'GST returns take days',
+  'GST / VAT returns take days',
   'Stock never matches the shelf',
   'Branches you can’t see live',
   'Payroll in Excel',
