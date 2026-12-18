@@ -5,7 +5,7 @@ import type { Effort, IndustryId, NumberFact, Profile, Results, ServiceId } from
 
 // ─────────────────────────────────────────────────────────────
 // THE ERP CHECK — like the Stage 1 areas, but only about how the business runs on its
-// systems: accounts & GST, sales & billing, stock, purchase, production & projects,
+// systems: accounts & GST / VAT, sales & billing, stock, purchase, production & projects,
 // people & payroll, control & reports. Every question uncovers a real gap the current
 // setup leaves open, and the report shows what ERPNext closes, area by area.
 // ─────────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ const notIndustry = (...ids: IndustryId[]) => (c: FormCtx) => {
 
 /** Module ids → names shown in the plan. */
 export const MODULES: Record<string, string> = {
-  accounts: 'Accounts & GST',
+  accounts: 'Accounts & GST / VAT',
   sales: 'Selling & billing',
   stock: 'Stock & warehouses',
   purchase: 'Buying & suppliers',
@@ -80,7 +80,7 @@ export const ERP_SECTIONS: FormSection[] = [
   },
   {
     id: 'accounts',
-    title: 'Accounts & GST',
+    title: 'Accounts & GST / VAT',
     short: 'Accounts',
     icon: 'Wallet',
     intro: 'Whether your books keep up with the business on their own — or need people to keep typing and matching.',
@@ -98,7 +98,7 @@ export const ERP_SECTIONS: FormSection[] = [
           gap: 'Every bill is typed twice — once to sell, once to account',
           strength: 'Bills flow into the accounts by themselves',
           why: 'Typing the same bill twice costs hours every week, and every re-typed bill is a chance for a wrong amount or a missed entry.',
-          fix: 'In ERPNext the invoice is the accounting entry: sales, GST and the ledgers update the moment you bill.',
+          fix: 'In ERPNext the invoice is the accounting entry: sales, GST / VAT and the ledgers update the moment you bill.',
           module: 'accounts',
           hours: { import: 4, retype: 12, late: 16 },
         },
@@ -106,15 +106,15 @@ export const ERP_SECTIONS: FormSection[] = [
       {
         id: 'erp_acc_gst',
         kind: 'number',
-        text: 'How many hours a month go into preparing your GST returns?',
+        text: 'How many hours a month go into preparing your GST / VAT returns?',
         hint: 'Your team’s time and your accountant’s, roughly.',
         number: { min: 0, max: 500, unit: 'hours a month', placeholder: 'e.g. 12', score: upTo([[2, 100], [6, 70], [12, 40], [24, 15]], 5) },
-        options: [{ id: 'ca', label: 'Our CA does it — we don’t know', score: 35 }],
+        options: [{ id: 'ca', label: 'Our CA or accountant does it — we don’t know', score: 35 }],
         insight: {
-          gap: 'GST returns take hours of matching by hand',
-          strength: 'GST returns are quick and accurate',
-          why: 'Hours spent matching bills every month — and mistakes there mean notices, interest and lost input credit.',
-          fix: 'GSTR-1 and GSTR-3B come straight from your invoices, with e-invoice (IRN) and e-way bills made from the same bill.',
+          gap: 'GST / VAT returns take hours of matching by hand',
+          strength: 'GST / VAT returns are quick and accurate',
+          why: 'Hours spent matching bills every month — and mistakes there mean notices, penalties and lost input tax credit.',
+          fix: 'Your GST returns (GSTR-1, GSTR-3B) or VAT return come straight from your invoices — and for GST, e-invoices (IRN) and e-way bills are made from the same bill.',
           module: 'accounts',
           hoursFromValue: true,
           hours: { ca: 6 },
@@ -657,12 +657,12 @@ export function computeErp(answers: FormAnswers, profile?: Profile): ErpResults 
 const ERP_STEPS: Record<string, { first: string; steps: string[]; effort: Effort; services?: ServiceId[] }> = {
   erp_acc_entry: {
     first: 'Count how many places one bill gets typed today — billing, accounts, Excel. Each one is work an ERP removes.',
-    steps: ['Ask your accountant how many hours a month go into re-entering bills.', 'See a demo where one invoice updates sales, GST and accounts together.'],
+    steps: ['Ask your accountant how many hours a month go into re-entering bills.', 'See a demo where one invoice updates sales, GST / VAT and accounts together.'],
     effort: 'big',
   },
   erp_acc_gst: {
-    first: 'Ask your CA which part of GST takes longest — usually matching purchase bills with GSTR-2B.',
-    steps: ['Keep every bill with its GSTIN in one place from this month.', 'Make e-invoices and e-way bills from the bill itself, not a separate portal step.'],
+    first: 'Ask your CA or accountant which part of the GST / VAT return takes longest — usually matching purchase bills (with GSTR-2B, for GST).',
+    steps: ['Keep every purchase bill, with the supplier’s GSTIN or VAT number, in one place from this month.', 'Make tax invoices — and, for GST, e-invoices and e-way bills — from the bill itself, not a separate portal step.'],
     effort: 'medium',
   },
   erp_acc_close: {

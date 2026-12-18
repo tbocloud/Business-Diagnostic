@@ -48,7 +48,7 @@ export function ErpExtras({ erp: r }: { erp: ErpResults }) {
         </p>
         <ul className="mt-5 grid gap-3 text-[14.5px] text-ink-2 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            'One system for accounts & GST, billing, stock, purchase and payroll',
+            'One system for accounts & GST / VAT, billing, stock, purchase and payroll',
             `Your data moved across${r.current ? ` from ${r.current.label}` : ''} — nothing lost`,
             'Your team trained, in their own language',
             'On the web and the phone, with support when you need it',
