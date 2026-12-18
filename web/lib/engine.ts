@@ -281,6 +281,9 @@ function findRealGap(sections: SectionResult[], profile: Profile): RealGap | nul
 
 // ── Action plan ─────────────────────────────────────────────
 
+/** The 90-day column has at least this many actions when the gaps allow it. */
+const MIN_QUARTER = 3;
+
 function buildActionPlan(gaps: Insight[], watch: Insight[]): Results['actionPlan'] {
   const toItem = (i: Insight): ActionItem => ({
     title: i.title,
@@ -291,7 +294,16 @@ function buildActionPlan(gaps: Insight[], watch: Insight[]): Results['actionPlan
   });
   const pool = [...gaps, ...watch]; // gaps first, each already sorted by severity
   const pick = (effort: Insight['effort']) => pool.filter((i) => i.effort === effort).slice(0, 4).map(toItem);
-  return { week: pick('quick'), month: pick('medium'), quarter: pick('big') };
+  const quarter = pick('big');
+  // Few bigger changes came up: the 90 days take the next step of the most pressing issues
+  // (each question's last step is its longer-term one), so the plan still runs to 90 days.
+  for (const i of pool) {
+    if (quarter.length >= MIN_QUARTER) break;
+    const step = i.steps[i.steps.length - 1];
+    if (i.effort === 'big' || !step || quarter.some((q) => q.fix === step)) continue;
+    quarter.push({ ...toItem(i), fix: step, effort: 'big' });
+  }
+  return { week: pick('quick'), month: pick('medium'), quarter };
 }
 
 // ── Key points (dashboard strip + BDE review mode) ──────────

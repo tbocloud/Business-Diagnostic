@@ -10,7 +10,7 @@ import { EMPTY_PROFILE, fill } from '@/lib/profile';
 import { SECTIONS } from '@/lib/sections';
 
 const REASSURANCE = [
-  { Icon: Clock, text: 'About 10 minutes' },
+  { Icon: Clock, text: 'About 8 minutes' },
   { Icon: UserRoundX, text: 'No sign-up' },
   { Icon: SkipForward, text: 'Skip anything you like' },
   { Icon: Lock, text: 'Private — seen only by our team' },
@@ -20,7 +20,7 @@ const CHECKS = [
   {
     href: '/check',
     Icon: ScanSearch,
-    eyebrow: 'Stage 1 · about 10 minutes',
+    eyebrow: 'Stage 1 · about 8 minutes',
     title: 'Business Health Check',
     body: 'Eight areas of your business, scored against a fair target for your stage.',
     gets: ['Your real gap — and the headache it causes', 'Strengths to build on', 'A 7 / 30 / 90-day action plan'],
@@ -30,7 +30,7 @@ const CHECKS = [
   {
     href: '/deep',
     Icon: Calculator,
-    eyebrow: 'Stage 2 · about 8 minutes',
+    eyebrow: 'Stage 2 · about 7 minutes',
     title: 'Your real numbers',
     body: 'Your own figures — profit, sales, customers, cash. Best after Stage 1.',
     gets: ['The stage you are really at, and what holds you there', 'Growth ideas worth real rupees', 'How many of your customers are good ones'],
@@ -251,7 +251,7 @@ export default function LandingPage() {
 
             <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-[28px] bg-brand px-6 py-8 text-white sm:flex-row sm:items-center sm:px-10">
               <p className="font-display max-w-xl text-[24px] font-medium leading-snug sm:text-[28px]">
-                Ten quiet minutes now can save months of guessing.
+                A few quiet minutes now can save months of guessing.
               </p>
               <ButtonLink href="/check" variant="accent" size="lg" className="shrink-0">
                 Start your free check

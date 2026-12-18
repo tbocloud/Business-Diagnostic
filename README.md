@@ -170,6 +170,7 @@ The source lives in `web/`. Typical edits:
 | Our services (ERP / Digital Marketing / AI): names, icons, one-line pitch | `web/lib/brand.ts` → `services` |
 | Questions, options, scores, advice text, next steps (`fix` + `steps`) | `web/lib/questions.ts` |
 | How our services solve each gap (`solution: { services, text }`) | `web/lib/questions.ts` |
+| Stop asking a question: don't delete it, retire it with `show: retired('<id>')` (keep any old condition: `all(retired('<id>'), <condition>)`) and move its advice into a kept question's `steps`. New clients never see it; reports from before it was retired still score the same | `web/lib/questions.ts` |
 | Sections and BDE discovery questions | `web/lib/sections.ts` |
 | Industries, stages, headaches, goals, stage targets | `web/lib/profile.ts` |
 | Scoring rules, real-gap logic, key points | `web/lib/engine.ts` |

@@ -2,7 +2,7 @@
 
 import { FormRunner } from '@/components/forms/FormRunner';
 import { ensureCheck, syncCheck } from '@/lib/checks';
-import { computeDeep, DEEP_SECTIONS, withStage1 } from '@/lib/deep';
+import { computeDeep, DEEP_SECTIONS, stage1Of, withStage1 } from '@/lib/deep';
 import { useDeep } from '@/lib/forms';
 import { useCheck } from '@/lib/store';
 
@@ -10,8 +10,9 @@ import { useCheck } from '@/lib/store';
 export function DeepApp() {
   const stage1 = useCheck((s) => s.answers);
   const profile = useCheck((s) => s.profile);
-  const points = () => computeDeep(useDeep.getState().answers, stage1, profile.industry).points;
-  const toSave = () => withStage1(useDeep.getState().answers, stage1, profile.industry);
+  // Stage 1's answers with its team size, so Stage 2 doesn't ask what Stage 1 already told us
+  const points = () => computeDeep(useDeep.getState().answers, stage1Of(stage1, profile), profile.industry).points;
+  const toSave = () => withStage1(useDeep.getState().answers, stage1Of(stage1, profile), profile.industry);
   return (
     <FormRunner
       sections={DEEP_SECTIONS}

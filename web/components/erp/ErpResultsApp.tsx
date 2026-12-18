@@ -106,7 +106,7 @@ export function ErpResultsApp() {
             title={next.length ? 'Keep going' : 'Your other reports'}
             lead={
               !stage1Done
-                ? 'Your system is one part of the picture. See the whole business in about 10 minutes.'
+                ? 'Your system is one part of the picture. See the whole business in about 8 minutes.'
                 : next.length
                   ? 'Your answers carry over — nothing is asked twice.'
                   : 'Everything you’ve told us, report by report.'

@@ -22,7 +22,7 @@ export function EmptyState({ title, body, cta }: { title: string; body: string; 
 
 export const INVALID_LINK = {
   title: 'This report link looks incomplete',
-  body: 'Part of the link may have been cut off when it was copied. Ask for the link again, or run your own free check — it takes about 10 minutes.',
+  body: 'Part of the link may have been cut off when it was copied. Ask for the link again, or run your own free check — it takes about 8 minutes.',
   cta: { href: '/check', label: 'Start your free check' },
 };
 

@@ -8,14 +8,14 @@ const CARDS: Record<Next, { href: string; Icon: typeof Calculator; eyebrow: stri
   health: {
     href: '/check',
     Icon: Stethoscope,
-    eyebrow: 'Business Health Check · about 10 minutes',
+    eyebrow: 'Business Health Check · about 8 minutes',
     title: 'The whole business',
     body: 'Sales, marketing, customers, operations, money, team and technology — your score in each, the real gap, and a 7 / 30 / 90-day plan.',
   },
   deep: {
     href: '/deep',
     Icon: Calculator,
-    eyebrow: 'Stage 2 · about 8 minutes',
+    eyebrow: 'Stage 2 · about 7 minutes',
     title: 'Your real numbers',
     body: 'Your real profit, the stage you are really at, how many of your customers are good ones — and growth ideas worth money, worked out from your figures.',
   },

@@ -20,6 +20,12 @@ const hasTeam = (c: Ctx) => c.profile.teamSize !== 'solo';
 const answered = (qid: string, ...opts: string[]) => (c: Ctx) =>
   !!c.answers[qid]?.selected.some((o) => opts.includes(o));
 const not = (f: (c: Ctx) => boolean) => (c: Ctx) => !f(c);
+// A question no longer asked (fewer questions, same report): it shows only where it was answered
+// before it was retired, so reports from before then still read — and score — exactly the same.
+const retired = (qid: string) => (c: Ctx) => {
+  const a = c.answers[qid];
+  return !!a && !a.skipped && (a.selected.length > 0 || typeof a.value === 'number' || !!a.other?.trim());
+};
 const all = (...fs: ((c: Ctx) => boolean)[]) => (c: Ctx) => fs.every((f) => f(c));
 /** The figure typed into a number question, if any. */
 const figure = (qid: string) => (c: Ctx) => c.answers[qid]?.value;
@@ -125,7 +131,7 @@ export const QUESTIONS: Question[] = [
     id: 'sales_convert',
     section: 'sales',
     text: 'Out of every 10 enquiries, how many become paying {customers}?',
-    hint: 'Your best guess is fine.',
+    hint: 'Count quotes and proposals you send as enquiries too. Your best guess is fine.',
     type: 'number',
     weight: 3,
     show: notIndustry('retail', 'food'),
@@ -151,7 +157,7 @@ export const QUESTIONS: Question[] = [
     section: 'sales',
     text: "Can you predict next month's sales with reasonable confidence?",
     type: 'single',
-    show: not(level('starting')),
+    show: all(retired('sales_predict'), not(level('starting'))),
     options: [
       { id: 'yes', label: 'Yes — we know our pipeline and numbers', score: 100 },
       { id: 'roughly', label: 'Roughly, based on past months', score: 65 },
@@ -228,7 +234,7 @@ export const QUESTIONS: Question[] = [
     section: 'sales',
     text: 'Out of the quotes or proposals you send, how many turn into paid work?',
     type: 'single',
-    show: industry('services', 'construction', 'tech', 'manufacturing', 'trading'),
+    show: all(retired('sales_winrate'), industry('services', 'construction', 'tech', 'manufacturing', 'trading')),
     options: [
       { id: 'high', label: 'We track it — more than 1 in 3 win', score: 100 },
       { id: 'low', label: 'We track it — fewer than 1 in 3 win', score: 60 },
@@ -267,6 +273,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Note when {customers} usually need you again and set a reminder or offer for that moment.",
       "Thank and check in with every {customer} 2–4 weeks after they buy.",
+      'Keep every {customer} on one list and send one useful message a month — a tip, an update or an offer.',
     ],
     solution: {
       services: ['marketing', 'erp'],
@@ -278,7 +285,7 @@ export const QUESTIONS: Question[] = [
     section: 'sales',
     text: 'Who does the selling?',
     type: 'single',
-    show: all(hasTeam, not(level('starting'))),
+    show: all(retired('sales_owner'), all(hasTeam, not(level('starting')))),
     options: [
       { id: 'team', label: 'A trained team, following a clear process', score: 100 },
       { id: 'mixed', label: 'A few people, each in their own way', score: 50 },
@@ -349,6 +356,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Add photos, services, opening hours and your WhatsApp number to the Google profile.",
       "Make sure your name, address and phone number are exactly the same everywhere online.",
+      'Put a clear call or WhatsApp button on every page of your website, so visits turn into enquiries.',
     ],
     solution: {
       services: ['marketing'],
@@ -358,6 +366,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'mkt_website',
     section: 'marketing',
+    show: retired('mkt_website'),
     text: 'Does your website bring you business?',
     type: 'single',
     options: [
@@ -425,6 +434,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Set a small monthly marketing budget and a simple calendar: what goes out each week, on which channel.",
       "Review results every month and move budget to what works.",
+      'Ask every new {customer} how they found you and note it, so you know which marketing pays.',
     ],
     solution: {
       services: ['marketing', 'ai'],
@@ -436,7 +446,7 @@ export const QUESTIONS: Question[] = [
     section: 'marketing',
     text: 'Do you know which marketing actually brings you {customers}?',
     type: 'single',
-    show: not(answered('mkt_plan', 'none')),
+    show: all(retired('mkt_measure'), not(answered('mkt_plan', 'none'))),
     options: [
       { id: 'yes', label: 'Yes — we know the cost and return of each channel', score: 100 },
       { id: 'rough', label: 'We have a rough idea', score: 55 },
@@ -618,7 +628,7 @@ export const QUESTIONS: Question[] = [
     section: 'customers',
     text: 'Do {customers} get the same quality every time, no matter who serves them?',
     type: 'single',
-    show: hasTeam,
+    show: all(retired('cx_consistency'), hasTeam),
     options: [
       { id: 'yes', label: 'Yes — we have standards everyone follows', score: 100 },
       { id: 'mostly', label: 'Mostly, but it depends on the person', score: 55 },
@@ -642,6 +652,8 @@ export const QUESTIONS: Question[] = [
   {
     id: 'cx_aftersale',
     section: 'customers',
+    // the repeat-sales question covers this for everyone else, with the same advice
+    show: (c) => level('starting')(c) || industry('construction')(c) || retired('cx_aftersale')(c),
     text: 'After a {customer} buys, do you stay in touch?',
     type: 'single',
     options: [
@@ -689,6 +701,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Write simple step-by-step guides for your 5 most important processes.",
       "Give each process an owner, then step back for one day a week.",
+      "Write down how a sale is made too — the pitch, the price rules, the follow-up — so selling and any new branch don't depend on you.",
     ],
     solution: {
       services: ['erp'],
@@ -738,6 +751,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Add one simple check or approval at the step where most mistakes happen.",
       "Review the mistake list monthly to see if the fix worked.",
+      "Write a simple standard for how {customers} are served, so quality doesn't depend on who serves them.",
     ],
     solution: {
       services: ['erp'],
@@ -749,7 +763,7 @@ export const QUESTIONS: Question[] = [
     section: 'operations',
     text: 'How does work get assigned and followed up?',
     type: 'single',
-    show: hasTeam,
+    show: all(retired('ops_tasks'), hasTeam),
     options: [
       { id: 'tool', label: 'A shared task tool, with owners and deadlines', score: 100 },
       { id: 'meetings', label: 'Regular meetings and a shared sheet', score: 60 },
@@ -950,6 +964,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Look at your 3 biggest costs every month and find one way to reduce each.",
       "Check which {offering} make money and which don't.",
+      'Keep the books up to date every month in accounting software, so the report is never weeks behind.',
     ],
     solution: {
       services: ['erp', 'ai'],
@@ -1022,6 +1037,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'fin_books',
     section: 'finance',
+    show: retired('fin_books'),
     text: 'How are your accounts kept?',
     type: 'single',
     options: [
@@ -1127,7 +1143,7 @@ export const QUESTIONS: Question[] = [
     section: 'finance',
     text: 'Do you set a budget and compare it with what actually happened?',
     type: 'single',
-    show: level('growing', 'established', 'scaling'),
+    show: all(retired('fin_budget'), level('growing', 'established', 'scaling')),
     options: [
       { id: 'monthly', label: 'Yes — monthly, and we act on the differences', score: 100 },
       { id: 'rarely', label: 'We have a budget but rarely compare', score: 45 },
@@ -1249,6 +1265,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Make a checklist for a new joiner's first 30 days.",
       "Pair every new joiner with a buddy for their first two weeks.",
+      'Hold a short one-to-one with each person every month on their goals and progress.',
     ],
     solution: {
       services: ['erp', 'ai'],
@@ -1260,7 +1277,7 @@ export const QUESTIONS: Question[] = [
     section: 'team',
     text: 'Do you regularly talk with each person about their performance and goals?',
     type: 'single',
-    show: all(hasTeam, not(level('starting'))),
+    show: all(retired('team_feedback'), all(hasTeam, not(level('starting')))),
     options: [
       { id: 'regular', label: 'Yes — regular one-to-ones and reviews', score: 100 },
       { id: 'yearly', label: 'Once a year', score: 50 },
@@ -1300,6 +1317,7 @@ export const QUESTIONS: Question[] = [
       { id: 'cloud', label: 'Shared cloud storage (Google Drive, OneDrive…)', score: 15 },
       { id: 'email', label: 'Business email on your own domain', score: 10 },
       { id: 'inventory', label: 'Inventory or stock software', score: 10 },
+      { id: 'payroll', label: 'Payroll, attendance or HR software', score: 10 },
       { id: 'none', label: 'None of these', score: 0, exclusive: true },
     ],
     strength: 'A good set of digital tools is in place',
@@ -1321,7 +1339,7 @@ export const QUESTIONS: Question[] = [
     section: 'technology',
     text: 'Do your tools share information, or is the same data typed in several places?',
     type: 'single',
-    show: not(answered('tech_tools', 'none')),
+    show: all(retired('tech_retype'), not(answered('tech_tools', 'none'))),
     options: [
       { id: 'connected', label: 'Mostly connected — data flows between them', score: 100 },
       { id: 'some', label: 'Some connections, some re-typing', score: 55 },
@@ -1362,6 +1380,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Automate or template one of those tasks every month.",
       "Measure the hours saved and reuse them on {customers} and growth.",
+      'Connect billing, accounts and stock, so a figure is typed once instead of copied between sheets.',
     ],
     solution: {
       services: ['erp', 'ai'],
@@ -1388,6 +1407,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Review those numbers every Monday, in the same place.",
       "Set a warning level for each number, so problems stand out.",
+      "Use your enquiry list to forecast next month's sales, then compare the forecast with what actually came in.",
     ],
     solution: {
       services: ['erp', 'ai'],
@@ -1495,6 +1515,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Break each yearly goal into a monthly number.",
       "Share the goals with the team, so everyone pulls in the same direction.",
+      'Turn the monthly numbers into a simple budget and compare it with the actual figures every month.',
     ],
     solution: {
       services: ['erp', 'ai'],
@@ -1574,6 +1595,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'strat_market',
     section: 'strategy',
+    show: retired('strat_market'),
     text: 'How well do you keep up with competitors and changes in your market?',
     type: 'single',
     weight: 1,
@@ -1602,7 +1624,7 @@ export const QUESTIONS: Question[] = [
     section: 'strategy',
     text: 'If your biggest {customer}, supplier or key person left tomorrow, how would the business cope?',
     type: 'single',
-    show: not(level('starting')),
+    show: all(retired('strat_risk'), not(level('starting'))),
     options: [
       { id: 'fine', label: 'Fine — no single dependency is critical', score: 100 },
       { id: 'hurt', label: "It would hurt, but we'd recover", score: 55 },
@@ -1640,6 +1662,7 @@ export const QUESTIONS: Question[] = [
     steps: [
       "Look at your top 5 {customers}: what do they have in common? Go after more like them.",
       "Agree a written contract or notice period with your biggest {customer}.",
+      'Do the same check for suppliers and key people: who would hurt most if they left, and what is the backup?',
     ],
     solution: {
       services: ['marketing', 'erp'],
@@ -1651,7 +1674,7 @@ export const QUESTIONS: Question[] = [
     section: 'strategy',
     text: 'Could you open a new location, branch or market without everything depending on you?',
     type: 'single',
-    show: level('established', 'scaling'),
+    show: all(retired('strat_expand'), level('established', 'scaling')),
     options: [
       { id: 'ready', label: 'Yes — we have a repeatable model and systems to copy', score: 100 },
       { id: 'partly', label: 'Partly — some systems are ready', score: 50 },
