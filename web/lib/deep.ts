@@ -1,7 +1,7 @@
 import { type FormAnswers, type FormCtx, type FormSection, num, picked, rupees, visibleFields } from './forms';
-import { INDUSTRIES } from './profile';
+import { INDUSTRIES, TEAM_SIZES } from './profile';
 import { buildResults, type KitArea, type KitFinding } from './reportKit';
-import type { IndustryId, NumberFact, Results, ServiceId } from './types';
+import type { IndustryId, NumberFact, Results, ServiceId, TeamSizeId } from './types';
 
 // ─────────────────────────────────────────────────────────────
 // STAGE 2 — "Your real numbers". Taken after Stage 1, with the business's own figures:
@@ -12,6 +12,16 @@ import type { IndustryId, NumberFact, Results, ServiceId } from './types';
 
 const askedInStage1 = (id: string) => (c: FormCtx) => typeof c.stage1[id]?.value === 'number';
 const notInStage1 = (id: string) => (c: FormCtx) => !askedInStage1(id)(c);
+
+// Stage 1 also tells us the team size (its profile), which jobs run on software (its tools
+// question) and how long customers take to pay — so Stage 2 works those out instead of asking.
+const answeredIn = (a: FormAnswers, id: string) =>
+  !!a[id] && !a[id].skipped && (typeof a[id].value === 'number' || (a[id].selected?.length ?? 0) > 0);
+const teamSizeOf = (stage1: FormAnswers, profile?: { teamSize?: TeamSizeId }) =>
+  (stage1.team_size?.selected?.[0] as TeamSizeId | undefined) ?? profile?.teamSize;
+const toolsKnown = (stage1: FormAnswers) => answeredIn(stage1, 'tech_tools');
+const collectKnown = (stage1: FormAnswers) =>
+  typeof stage1.fin_collect?.value === 'number' || picked(stage1, 'fin_collect').includes('upfront');
 const NOT_SURE = [{ id: 'unsure', label: 'Not sure' }];
 
 export const DEEP_SECTIONS: FormSection[] = [
@@ -23,9 +33,10 @@ export const DEEP_SECTIONS: FormSection[] = [
     fields: [
       { id: 'deep_sales', kind: 'number', text: 'What are your total sales in an average month?', hint: 'All sales, before any costs. A rough figure is fine.', number: { min: 0, max: 1e10, prefix: '₹', unit: 'a month', placeholder: 'e.g. 500000' }, options: NOT_SURE },
       { id: 'deep_years', kind: 'number', text: 'How many years has the business been running?', number: { min: 0, max: 150, unit: 'years', placeholder: 'e.g. 6' } },
-      { id: 'deep_people', kind: 'number', text: 'How many people work in the business, including you?', number: { min: 1, max: 100000, unit: 'people', placeholder: 'e.g. 12' } },
+      { id: 'deep_people', kind: 'number', text: 'How many people work in the business, including you?', number: { min: 1, max: 100000, unit: 'people', placeholder: 'e.g. 12' }, show: (c) => !teamSizeOf(c.stage1, c.profile) },
       {
         id: 'deep_systems',
+        show: (c) => !toolsKnown(c.stage1),
         kind: 'multi',
         text: 'Which of these already run on proper software — not paper, Excel or memory?',
         options: [
@@ -92,7 +103,7 @@ export const DEEP_SECTIONS: FormSection[] = [
     icon: 'Wallet',
     intro: 'Profit on paper is not money in the bank. Two figures show how much cash is stuck outside the business, and how long you could keep going.',
     fields: [
-      { id: 'deep_receivable', kind: 'number', text: 'How much do customers owe you right now?', number: { min: 0, max: 1e10, prefix: '₹', unit: 'owed to you', placeholder: 'e.g. 800000' }, options: NOT_SURE },
+      { id: 'deep_receivable', kind: 'number', text: 'How much do customers owe you right now?', number: { min: 0, max: 1e10, prefix: '₹', unit: 'owed to you', placeholder: 'e.g. 800000' }, options: NOT_SURE, show: (c) => !collectKnown(c.stage1) },
       { id: 'deep_cash', kind: 'number', text: 'Roughly how much cash is in the bank and in hand right now?', number: { min: 0, max: 1e10, prefix: '₹', unit: 'in cash', placeholder: 'e.g. 250000' }, options: NOT_SURE },
     ],
   },
@@ -197,10 +208,12 @@ export function computeDeep(answers: FormAnswers, stage1: FormAnswers, industry?
   const dims: DeepStage['dims'] = [];
   if (sales !== undefined) dims.push({ id: 'sales', label: 'Sales', level: band(sales * 12, [20e5, 1e7, 1e8]), value: `${rupees(sales * 12)} a year` });
   const people = v('deep_people');
+  const teamSize = teamSizeOf(stage1);
   if (people !== undefined) dims.push({ id: 'team', label: 'Team', level: band(people, [4, 16, 61]), value: `${people} people` });
-  const systemsAnswer = answers.deep_systems;
-  if (systemsAnswer && !systemsAnswer.skipped && systemsAnswer.selected.length) {
-    const count = systemsAnswer.selected.filter((s) => s !== 'none').length;
+  else if (teamSize) dims.push({ id: 'team', label: 'Team', level: TEAM_LEVEL[teamSize], value: teamSize === 'solo' ? 'Just you' : TEAM_SIZES.find((t) => t.id === teamSize)?.label ?? '' });
+  const systemsOnSoftware = systemsOf(answers, stage1);
+  if (systemsOnSoftware) {
+    const count = systemsOnSoftware.filter((s) => s !== 'none').length;
     dims.push({ id: 'systems', label: 'Systems', level: (count <= 1 ? 1 : count === 2 ? 2 : count <= 4 ? 3 : 4) as StageLevel, value: `${count} of 5 on software` });
   }
   const years = v('deep_years');
@@ -280,7 +293,7 @@ export function computeDeep(answers: FormAnswers, stage1: FormAnswers, industry?
 
   // ── Cash ──
   let cash: DeepCash | null = null;
-  const receivable = v('deep_receivable');
+  const receivable = receivableOf(answers, stage1, sales);
   const payable = v('deep_payable');
   const cashNow = v('deep_cash');
   if ([receivable, payable, cashNow].some((x) => x !== undefined)) {
@@ -419,12 +432,42 @@ export function computeDeep(answers: FormAnswers, stage1: FormAnswers, industry?
 // ── Stage 1 figures that travel with Stage 2 ────────────────
 
 /** The Stage 1 answers Stage 2 builds on. Saved with Stage 2 as "s1.<id>", so its report link is complete on its own. */
-const FROM_STAGE1 = ['sales_enquiries', 'sales_convert', 'sales_repeat', 'mkt_spend'];
+const FROM_STAGE1 = ['sales_enquiries', 'sales_convert', 'sales_repeat', 'mkt_spend', 'fin_collect', 'tech_tools', 'team_size'];
+
+/** A Stage 2 team level for each Stage 1 team size (the same bands as an exact head count). */
+const TEAM_LEVEL: Record<TeamSizeId, StageLevel> = { solo: 1, small: 2, medium: 3, large: 4, xlarge: 4 };
+/** Stage 1's tools, as the jobs Stage 2 asks about (deep_systems). */
+const TOOL_SYSTEMS: Record<string, string> = { accounting: 'accounts', billing: 'billing', inventory: 'stock', crm: 'sales', payroll: 'payroll' };
+
+/** Which jobs run on software: Stage 2's own answer, else Stage 1's tools question. */
+function systemsOf(answers: FormAnswers, stage1: FormAnswers): string[] | undefined {
+  if (answeredIn(answers, 'deep_systems')) return answers.deep_systems.selected;
+  if (!toolsKnown(stage1)) return undefined;
+  const tools = stage1.tech_tools.selected;
+  if (tools.includes('none')) return ['none'];
+  const jobs = [...new Set(tools.map((t) => TOOL_SYSTEMS[t]).filter(Boolean))];
+  return jobs.length ? jobs : ['none'];
+}
+
+/** What customers owe: Stage 2's own figure, else monthly sales × Stage 1's days-to-pay. */
+function receivableOf(answers: FormAnswers, stage1: FormAnswers, sales: number | undefined): number | undefined {
+  const own = num(answers, 'deep_receivable');
+  if (own !== undefined) return own;
+  if (sales === undefined) return undefined;
+  const days = num(stage1, 'fin_collect');
+  if (days !== undefined) return Math.round((sales * days) / 30);
+  return picked(stage1, 'fin_collect').includes('upfront') ? 0 : undefined;
+}
+
+/** Stage 1's answers with its team size (from the profile), as Stage 2 reads them. */
+export function stage1Of(answers: FormAnswers, profile?: { teamSize?: TeamSizeId }): FormAnswers {
+  return profile?.teamSize ? { ...answers, team_size: { selected: [profile.teamSize] } } : answers;
+}
 
 /** Stage 2 answers plus the Stage 1 figures it uses, for saving. */
 export function withStage1(answers: FormAnswers, stage1: FormAnswers, industry?: IndustryId): FormAnswers {
   const out: FormAnswers = { ...answers };
-  for (const id of FROM_STAGE1) if (stage1[id] && typeof stage1[id].value === 'number') out[`s1.${id}`] = stage1[id];
+  for (const id of FROM_STAGE1) if (answeredIn(stage1, id)) out[`s1.${id}`] = stage1[id];
   // The industry sets the healthy profit level, so a shared report needs it too.
   if (industry) out['s1.industry'] = { selected: [industry] };
   return out;
@@ -470,9 +513,9 @@ export function deepReport(answers: FormAnswers, stage1: FormAnswers, industry?:
   const out: KitFinding[] = [];
   const add = (f: KitFinding) => out.push(f);
 
-  const systems = answers.deep_systems;
-  if (systems && !systems.skipped && systems.selected.length) {
-    const count = systems.selected.filter((x) => x !== 'none').length;
+  const systems = systemsOf(answers, stage1);
+  if (systems) {
+    const count = systems.filter((x) => x !== 'none').length;
     add({
       questionId: 'deep_systems',
       area: 'systems',

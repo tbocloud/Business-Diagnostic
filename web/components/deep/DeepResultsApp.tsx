@@ -9,14 +9,14 @@ import { NextChecks } from '@/components/results/NextChecks';
 import { ButtonLink } from '@/components/ui/Button';
 import { useHasHydrated } from '@/hooks/useHasHydrated';
 import { checkShareUrl } from '@/lib/checkShare';
-import { computeDeep, deepReport, industryFrom, stage1From, withStage1 } from '@/lib/deep';
+import { computeDeep, deepReport, industryFrom, stage1From, stage1Of, withStage1 } from '@/lib/deep';
 import { rupees, useDeep, useErp } from '@/lib/forms';
 import { useCheck } from '@/lib/store';
 import { DeepExtras } from './DeepExtras';
 
 const EMPTY = {
   title: 'No Stage 2 report yet',
-  body: 'Answer the Stage 2 questions — your real numbers, about 8 minutes — and your report appears here: your profit, your stage, your customers and growth ideas worth money.',
+  body: 'Answer the Stage 2 questions — your real numbers, about 7 minutes — and your report appears here: your profit, your stage, your customers and growth ideas worth money.',
   cta: { href: '/deep', label: 'Start Stage 2' },
 };
 
@@ -46,8 +46,8 @@ export function DeepResultsApp() {
     }
     const name = details.businessName.trim() || profile.businessName.trim();
     return {
-      ...deepReport(answers, stage1, profile.industry, name),
-      saved: withStage1(answers, stage1, profile.industry),
+      ...deepReport(answers, stage1Of(stage1, profile), profile.industry, name),
+      saved: withStage1(answers, stage1Of(stage1, profile), profile.industry),
       name,
       ownerName: details.ownerName.trim() || profile.ownerName?.trim() || '',
       completedAt,
@@ -98,8 +98,8 @@ export function DeepResultsApp() {
           <CheckCallback
             kind="deep"
             useStore={useDeep}
-            points={() => computeDeep(useDeep.getState().answers, stage1, profile.industry).points}
-            answers={() => withStage1(useDeep.getState().answers, stage1, profile.industry)}
+            points={() => computeDeep(useDeep.getState().answers, stage1Of(stage1, profile), profile.industry).points}
+            answers={() => withStage1(useDeep.getState().answers, stage1Of(stage1, profile), profile.industry)}
             businessName={results.businessName}
             ownerName={view.ownerName}
             title="Want a plan built on these numbers?"

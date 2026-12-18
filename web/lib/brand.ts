@@ -8,7 +8,7 @@ export const BRAND = {
   /** Short mark used in the logo. */
   mark: 'TBO',
   product: 'Business Health Check',
-  tagline: 'Find the real gaps in your business — in about 10 minutes.',
+  tagline: 'Find the real gaps in your business — in about 8 minutes.',
 
   /**
    * What we offer. Gaps in the report link to these where they fit, so the client sees how
